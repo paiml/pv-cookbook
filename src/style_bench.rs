@@ -125,17 +125,19 @@ pub fn validate_style(style: EntityStyle, doc: &str) -> Result<(), String> {
             let lines: Vec<&str> = doc
                 .lines()
                 .map(|l| l.split('#').next().unwrap_or("").trim_end())
+                .filter(|l| !l.trim().is_empty())
                 .collect();
-            let bad_doc = lines
+            let body = lines.strip_prefix(&["---"]).unwrap_or(&lines);
+            let bad = body
                 .iter()
                 .any(|l| l.trim() == "---" || (l.starts_with("kind:") && *l != "kind: Pod"));
-            if bad_doc || !lines.contains(&"kind: Pod") {
+            if bad || !body.contains(&"kind: Pod") || !body.contains(&"apiVersion: v1") {
                 return Err("kubernetes-pod-spec requires single-document `kind: Pod`".into());
             }
             check_keys(
-                &lines.join("\n"),
+                &body.join("\n"),
                 n,
-                &["apiVersion:", "runAsNonRoot: true"],
+                &["runAsNonRoot: true"],
                 &[":latest", "runAsNonRoot: false"],
             )
         }

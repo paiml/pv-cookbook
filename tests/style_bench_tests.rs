@@ -107,6 +107,10 @@ fn pv4_specific_refusals_name_root_cause() {
         Err(ref m) if m.contains("single-document")
     ));
 
+    // Leading `---` single-document valid Pod must PASS.
+    let leading_sep = "---\napiVersion: v1\nkind: Pod\nrunAsNonRoot: true\n";
+    assert!(validate_style(EntityStyle::KubernetesPodSpec, leading_sep).is_ok());
+
     // TAB-separated `FROM\tdebian:latest` and `USER\troot` must refuse.
     assert!(matches!(
         validate_style(EntityStyle::Dockerfile, "FROM\tdebian:latest\nUSER\tapp\n"),
