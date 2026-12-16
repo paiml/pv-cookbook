@@ -1,0 +1,27 @@
+# What the finished picture must measure. These numbers fit the painted test frames. Measure ten frames you
+# love and ten you threw away, then set your own.
+shapes:
+  - id: widescreen
+    targetClass: look:Frame
+    properties:
+      - { path: look:aspect, minCount: 1, minInclusive: 1.76, maxInclusive: 1.79 }
+
+  - id: no-cool-light
+    targetClass: look:Frame
+    properties:
+      - { path: look:coolShare, minCount: 1, maxInclusive: 0.05 }
+
+  - id: has-silhouette
+    targetClass: look:Frame
+    properties:
+      - { path: look:darkShare, minCount: 1, minInclusive: 0.15, maxInclusive: 0.60 }
+
+  - id: has-grain
+    targetClass: look:Frame
+    properties:
+      - { path: look:grain, minCount: 1, minInclusive: 1.5 }
+
+  - id: matches-reference
+    targetClass: look:Frame
+    properties:
+      - { path: look:paletteDistance, minCount: 1, maxInclusive: 0.20 }

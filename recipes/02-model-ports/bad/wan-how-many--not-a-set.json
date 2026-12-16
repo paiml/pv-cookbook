@@ -1,0 +1,1 @@
+{ "requests": { "wan2.7-image-pro": { "params": { "n": 8, "enable_sequential": false } } } }

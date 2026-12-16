@@ -1,0 +1,31 @@
+[package]
+name = "pv-cookbook"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.85"
+license = "MIT"
+description = "Recipes that turn creative files into facts, so pv can judge them"
+repository = "https://github.com/paiml/pv-cookbook"
+publish = false
+
+[[bin]]
+name = "facts"
+path = "src/main.rs"
+
+[lib]
+name = "pv_cookbook"
+path = "src/lib.rs"
+
+[dependencies]
+png = "0.17"
+serde_json = { version = "1", features = ["arbitrary_precision"] }
+sha2 = "0.10"
+
+[lints.rust]
+unsafe_code = "forbid"
+
+[lints.clippy]
+all = { level = "deny", priority = -1 }
+unwrap_used = "deny"
+expect_used = "deny"
+panic = "deny"

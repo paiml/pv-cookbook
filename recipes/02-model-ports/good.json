@@ -1,0 +1,35 @@
+{
+  "style": "../01-style-lock/good.json",
+  "requests": {
+    "nano-banana-3": {
+      "prompt": "SCENE: an apple orchard at golden hour, rows of old trees. SUBJECT: a woman on a ladder, backlit, almost a silhouette. STYLE: warm amber light, 16mm film, anamorphic lens, soft at the edges. Leave open sky at the top.",
+      "params": { "aspect_ratio": "16:9", "image_size": "2K", "thinking_level": "high", "mime_type": "image/png" },
+      "refs": [
+        { "file": "stills/orchard.png", "role": "Image 1: the colour and light. Do not copy the trees." },
+        { "file": "stills/mara.png", "role": "Image 2: the woman's face and coat." }
+      ]
+    },
+    "seedream-5.5": {
+      "prompt": "A wide film still. A woman stands on a ladder in an apple orchard. Low evening sun, with the light from behind her. Amber and gold, black shadows. Coarse film grain, anamorphic lens. 16:9 frame. No text.",
+      "params": { "size": "2K", "output_format": "png", "watermark": false },
+      "refs": [ { "file": "stills/mara.png", "role": "Image 1: the woman's face and coat." } ]
+    },
+    "wan2.7-image-pro": {
+      "prompt": "A film still of a woman on a ladder in an apple orchard at golden hour. She is backlit and nearly a silhouette. Warm amber palette, deep black shadows, 16mm film, anamorphic lens. Keep the image free of watermarks and extra fingers.",
+      "params": {
+        "size": "4K", "n": 2, "thinking_mode": true, "seed": 84,
+        "color_palette": [
+          { "hex": "#F0A030", "ratio": "50.00%" },
+          { "hex": "#8A4010", "ratio": "25.50%" },
+          { "hex": "#0A0806", "ratio": "24.50%" }
+        ]
+      },
+      "refs": []
+    },
+    "minimax-h3-image": {
+      "prompt": "A still from a slow film. One woman stands on a wooden ladder, left of centre, with open sky on the right. It is golden hour and she is backlit, so her face is dark and her outline glows. The picture is warm amber with black shadows, shot on 16mm film through an anamorphic lens.",
+      "params": { "size": "5472x3072", "num_inference_steps": 6, "guidance_scale": 1, "seed": 84 },
+      "refs": [ { "file": "stills/mara.png", "role": "Image 1: the woman's face and coat only, not the background." } ]
+    }
+  }
+}

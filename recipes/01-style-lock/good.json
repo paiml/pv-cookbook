@@ -1,0 +1,18 @@
+{
+  "id": "lantern-orchard",
+  "prose": { "file": "prose/lantern-orchard.md", "approved_sha256": "b62ef3c10ac7b1a12d90fc9839905a8f6595262006e565c16f4139c37ba6522a" },
+  "light": { "from": "behind", "kelvin_min": 2200, "kelvin_max": 2800 },
+  "motion": { "camera": "handheld", "playback_fps": 24, "capture_fps_min": 60, "capture_fps_max": 120 },
+  "anchors": [
+    { "id": "golden-hour", "any_of": ["golden hour", "low evening sun"] },
+    { "id": "backlit", "any_of": ["backlit", "light from behind"] },
+    { "id": "amber", "any_of": ["warm amber", "amber and gold"] },
+    { "id": "film-grain", "any_of": ["16mm film", "coarse film grain"] },
+    { "id": "anamorphic", "any_of": ["anamorphic"] }
+  ],
+  "never_say": ["neon", "teal", "clean digital"],
+  "scenes": [
+    { "id": "gate", "camera": "handheld" },
+    { "id": "ladder", "camera": "handheld" }
+  ]
+}

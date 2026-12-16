@@ -1,0 +1,51 @@
+metadata:
+  id: cookbook-gate-v1
+  version: "1.0.0"
+  kind: pattern
+  created: "2026-12-16"
+  author: "PAIML"
+  description: "Every recipe rule is proved able to say no, and the extractor never judges"
+  references:
+    - "https://github.com/paiml/pv-cookbook/issues/1"
+    - "tests/matrix.rs"
+
+proof_obligations:
+  - type: invariant
+    property: "The good input of every recipe conforms with no warning"
+    formal: "for all r: violations(r, good) = {} and warnings(r, good) = {}"
+  - type: invariant
+    property: "Every bad input is refused by exactly the shapes its file name lists"
+    formal: "for all r, b in bad(r): violations(r, b) = names(b)"
+  - type: invariant
+    property: "No constraint is idle: neutralise any one and some case changes verdict"
+    formal: "for all r, c in constraints(r): exists case k: verdict(r - c, k) != expected(k)"
+  - type: invariant
+    property: "Facts are a function of the input"
+    formal: "for all r, i: facts(r, i) = facts(r, i), byte for byte"
+
+falsification_tests:
+  - id: FALSIFY-COOKBOOK-001
+    rule: "Good inputs pass"
+    prediction: "pv exits 0 and prints no warning"
+    test: "cargo test --test matrix every_good_input_passes_with_no_warning"
+    if_fails: "A rule refuses correct work"
+  - id: FALSIFY-COOKBOOK-002
+    rule: "Bad inputs are refused for the stated reason only"
+    prediction: "pv exits 1 and the set of shapes equals the file name"
+    test: "cargo test --test matrix every_bad_input_is_refused_by_exactly_the_shapes_it_names"
+    if_fails: "A rule misses its defect, or fires on something else"
+  - id: FALSIFY-COOKBOOK-003
+    rule: "Every constraint is load-bearing"
+    prediction: "0 constraints can be neutralised unnoticed"
+    test: "cargo test --test matrix every_constraint_is_load_bearing"
+    if_fails: "A rule was added with no planted defect"
+  - id: FALSIFY-COOKBOOK-004
+    rule: "Unreadable input stops the line"
+    prediction: "facts returns an error, never an empty graph"
+    test: "cargo test --test matrix unreadable_input_is_an_error"
+    if_fails: "A broken file could pass because nothing was judged"
+  - id: FALSIFY-COOKBOOK-005
+    rule: "Beats never drift from true time"
+    prediction: "Every one of the first 1000 beats either side of the downbeat is at most half a frame off"
+    test: "cargo test --lib the_grid_never_drifts"
+    if_fails: "Rounding error accumulates along the edit"

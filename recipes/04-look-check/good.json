@@ -1,0 +1,4 @@
+{
+  "reference": "frames/reference.png",
+  "frames": { "shot-a": "frames/shot-a.png", "shot-b": "frames/shot-b.png" }
+}
