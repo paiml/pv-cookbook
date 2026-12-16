@@ -99,6 +99,16 @@ fn pv4_specific_refusals_name_root_cause() {
         validate_style(EntityStyle::KubernetesPodSpec, pdb),
         Err(ref m) if m.contains("kind: Pod")
     ));
+
+    // TAB-separated `FROM\tdebian:latest` and `USER\troot` must refuse.
+    assert!(matches!(
+        validate_style(EntityStyle::Dockerfile, "FROM\tdebian:latest\nUSER\tapp\n"),
+        Err(ref m) if m.contains("@sha256")
+    ));
+    assert!(matches!(
+        validate_style(EntityStyle::Dockerfile, "FROM\tdebian@sha256:0123456789abcdef\nUSER\troot\n"),
+        Err(ref m) if m.contains("non-root")
+    ));
 }
 
 #[test]

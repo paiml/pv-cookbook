@@ -59,19 +59,21 @@ fn check_keys(doc: &str, name: &str, req: &[&str], ban: &[&str]) -> Result<(), S
 fn validate_dockerfile(doc: &str) -> Result<(), String> {
     let (mut has_from, mut last_user) = (false, None);
     for t in doc.lines().map(str::trim) {
-        let up = t.to_ascii_uppercase();
-        if up.starts_with("FROM ") {
+        let mut it = t.split_whitespace();
+        let kw = it.next().unwrap_or("").to_ascii_uppercase();
+        if kw == "FROM" {
             has_from = true;
             last_user = None;
-            if up.contains(":LATEST") || !up.contains("@SHA256:") {
+            let img = it.next().unwrap_or("").to_ascii_uppercase();
+            if img.contains(":LATEST") || !img.contains("@SHA256:") {
                 return Err("dockerfile FROM must pin @sha256 digest".into());
             }
-        } else if up.starts_with("USER ") {
-            last_user = Some(t[5..].trim());
+        } else if kw == "USER" {
+            last_user = it.next();
         }
     }
     let ok = last_user.is_some_and(|s| {
-        let u = s.split(':').next().unwrap_or("").trim();
+        let u = s.split(':').next().unwrap_or("");
         !u.is_empty() && !u.eq_ignore_ascii_case("root") && u != "0"
     });
     if !has_from {
