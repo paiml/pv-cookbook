@@ -92,6 +92,13 @@ fn pv4_specific_refusals_name_root_cause() {
         validate_style(EntityStyle::Dockerfile, root_final),
         Err(ref m) if m.contains("non-root")
     ));
+
+    // K8s YAML with `kind: PodDisruptionBudget` must NOT match `kind: Pod`.
+    let pdb = "apiVersion: policy/v1\nkind: PodDisruptionBudget\nrunAsNonRoot: true\n";
+    assert!(matches!(
+        validate_style(EntityStyle::KubernetesPodSpec, pdb),
+        Err(ref m) if m.contains("kind: Pod")
+    ));
 }
 
 #[test]

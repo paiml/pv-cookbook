@@ -121,15 +121,17 @@ pub fn validate_style(style: EntityStyle, doc: &str) -> Result<(), String> {
             &["\"*\""],
         ),
         EntityStyle::KubernetesPodSpec => {
-            let active: String = doc
+            let lines: Vec<&str> = doc
                 .lines()
-                .map(|l| l.split('#').next().unwrap_or(""))
-                .collect::<Vec<_>>()
-                .join("\n");
+                .map(|l| l.split('#').next().unwrap_or("").trim())
+                .collect();
+            if !lines.contains(&"kind: Pod") {
+                return Err("kubernetes-pod-spec missing exact `kind: Pod`".into());
+            }
             check_keys(
-                &active,
+                &lines.join("\n"),
                 n,
-                &["apiVersion:", "kind: Pod", "runAsNonRoot: true"],
+                &["apiVersion:", "runAsNonRoot: true"],
                 &[":latest", "runAsNonRoot: false"],
             )
         }
