@@ -73,11 +73,25 @@ fn pv4_specific_refusals_name_root_cause() {
         );
     }
 
-    // K8s YAML with runAsNonRoot: false + commented # runAsNonRoot: true must refuse.
-    let k8s_comment = "apiVersion: v1\nkind: Pod\nrunAsNonRoot: false\n# runAsNonRoot: true\n";
+    // JsonPackageManifest: malformed JSON, non-object JSON, missing license, and unpinned deps must refuse.
     assert!(matches!(
-        validate_style(EntityStyle::KubernetesPodSpec, k8s_comment),
-        Err(ref m) if m.contains("runAsNonRoot")
+        validate_style(EntityStyle::JsonPackageManifest, "{not json"),
+        Err(ref m) if m.contains("invalid JSON")
+    ));
+    assert!(matches!(
+        validate_style(EntityStyle::JsonPackageManifest, r#"["array"]"#),
+        Err(ref m) if m.contains("JSON object")
+    ));
+    assert!(matches!(
+        validate_style(EntityStyle::JsonPackageManifest, r#"{"name":"app","version":"1.0.0"}"#),
+        Err(ref m) if m.contains("license")
+    ));
+    assert!(matches!(
+        validate_style(
+            EntityStyle::JsonPackageManifest,
+            r#"{"name":"app","version":"1.0.0","license":"MIT","devDependencies":{"tool":"*"}}"#
+        ),
+        Err(ref m) if m.contains("unpinned dependency")
     ));
 
     // Lowercase `from debian:latest` must refuse.
@@ -91,36 +105,6 @@ fn pv4_specific_refusals_name_root_cause() {
     assert!(matches!(
         validate_style(EntityStyle::Dockerfile, root_final),
         Err(ref m) if m.contains("non-root")
-    ));
-
-    // K8s YAML with `kind: PodDisruptionBudget` (even with nested `  kind: Pod`) must refuse.
-    let pdb = "apiVersion: policy/v1\nkind: PodDisruptionBudget\nspec:\n  kind: Pod\n  runAsNonRoot: true\n";
-    assert!(matches!(
-        validate_style(EntityStyle::KubernetesPodSpec, pdb),
-        Err(ref m) if m.contains("kind: Pod")
-    ));
-
-    // Multi-document YAML stream smuggling `kind: Pod` after `---` must refuse.
-    let multi_doc = "apiVersion: policy/v1\nkind: PodDisruptionBudget\n---\napiVersion: v1\nkind: Pod\nrunAsNonRoot: true\n";
-    assert!(matches!(
-        validate_style(EntityStyle::KubernetesPodSpec, multi_doc),
-        Err(ref m) if m.contains("single-document")
-    ));
-
-    // Leading `---` single-document valid Pod must PASS.
-    let leading_sep = "---\napiVersion: v1\nkind: Pod\nrunAsNonRoot: true\n";
-    assert!(validate_style(EntityStyle::KubernetesPodSpec, leading_sep).is_ok());
-
-    // Document-end `...` marker and inline `--- apiVersion: v1` marker must refuse.
-    let doc_end = "apiVersion: v1\nkind: Pod\nrunAsNonRoot: true\n...\napiVersion: v1\nkind: Pod\n";
-    assert!(matches!(
-        validate_style(EntityStyle::KubernetesPodSpec, doc_end),
-        Err(ref m) if m.contains("single-document")
-    ));
-    let inline_marker = "--- apiVersion: v1\nkind: Pod\nrunAsNonRoot: true\n";
-    assert!(matches!(
-        validate_style(EntityStyle::KubernetesPodSpec, inline_marker),
-        Err(ref m) if m.contains("single-document")
     ));
 
     // TAB-separated `FROM\tdebian:latest` and `USER\troot` must refuse.

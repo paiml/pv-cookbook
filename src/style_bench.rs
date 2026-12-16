@@ -9,7 +9,7 @@ pub enum EntityStyle {
     Dockerfile,
     GitHubActions,
     CargoManifest,
-    KubernetesPodSpec,
+    JsonPackageManifest,
 }
 
 impl EntityStyle {
@@ -18,7 +18,7 @@ impl EntityStyle {
         Self::Dockerfile,
         Self::GitHubActions,
         Self::CargoManifest,
-        Self::KubernetesPodSpec,
+        Self::JsonPackageManifest,
     ];
 
     pub const fn as_str(self) -> &'static str {
@@ -27,7 +27,7 @@ impl EntityStyle {
             Self::Dockerfile => "dockerfile",
             Self::GitHubActions => "github-actions",
             Self::CargoManifest => "cargo-manifest",
-            Self::KubernetesPodSpec => "kubernetes-pod-spec",
+            Self::JsonPackageManifest => "json-package-manifest",
         }
     }
 
@@ -41,7 +41,10 @@ impl EntityStyle {
                 "on: push\npermissions: read\nuses: actions/checkout@main\n",
             ),
             Self::CargoManifest => ("[package]\nname =\nedition =\nlicense =\n", "[package]\nname =\nfoo = \"*\"\n"),
-            Self::KubernetesPodSpec => ("apiVersion: v1\nkind: Pod\nrunAsNonRoot: true\n", "apiVersion: v1\nkind: Pod\nimage: x:latest\n"),
+            Self::JsonPackageManifest => (
+                r#"{"name":"app","version":"1.0.0","license":"MIT","dependencies":{"lib":"1.2.3"}}"#,
+                r#"{"name":"app","version":"1.0.0","license":"MIT","dependencies":{"lib":"latest"}}"#,
+            ),
         }
     }
 }
@@ -60,28 +63,27 @@ fn validate_dockerfile(doc: &str) -> Result<(), String> {
     let (mut has_from, mut last_user) = (false, None);
     for t in doc.lines().map(str::trim) {
         let mut it = t.split_whitespace();
-        let kw = it.next().unwrap_or("").to_ascii_uppercase();
-        if kw == "FROM" {
-            has_from = true;
-            last_user = None;
-            let img = it.next().unwrap_or("").to_ascii_uppercase();
-            if img.contains(":LATEST") || !img.contains("@SHA256:") {
-                return Err("dockerfile FROM must pin @sha256 digest".into());
+        match it.next().unwrap_or("").to_ascii_uppercase().as_str() {
+            "FROM" => {
+                (has_from, last_user) = (true, None);
+                let img = it.next().unwrap_or("").to_ascii_uppercase();
+                if img.contains(":LATEST") || !img.contains("@SHA256:") {
+                    return Err("dockerfile FROM must pin @sha256 digest".into());
+                }
             }
-        } else if kw == "USER" {
-            last_user = it.next();
+            "USER" => last_user = it.next(),
+            _ => {}
         }
     }
     if !has_from {
         return Err("dockerfile missing FROM".into());
     }
-    if !last_user.is_some_and(|s| {
+    let ok = last_user.is_some_and(|s| {
         let u = s.split(':').next().unwrap_or("");
         !u.is_empty() && !u.eq_ignore_ascii_case("root") && u != "0"
-    }) {
-        return Err("dockerfile requires non-root USER".into());
-    }
-    Ok(())
+    });
+    ok.then_some(())
+        .ok_or_else(|| "dockerfile requires non-root USER".into())
 }
 
 fn validate_gha(doc: &str) -> Result<(), String> {
@@ -93,6 +95,36 @@ fn validate_gha(doc: &str) -> Result<(), String> {
         let sha = rhs.rsplit_once('@').map_or("", |(_, r)| r);
         if sha.len() != 40 || !sha.bytes().all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f')) {
             return Err(format!("github-actions unpinned `uses: {rhs}`"));
+        }
+    }
+    Ok(())
+}
+
+fn validate_json_pkg(doc: &str) -> Result<(), String> {
+    let val: serde_json::Value = serde_json::from_str(doc)
+        .map_err(|e| format!("json-package-manifest invalid JSON: {e}"))?;
+    let obj = val
+        .as_object()
+        .ok_or("json-package-manifest root must be a JSON object")?;
+    for k in ["name", "version", "license"] {
+        if !obj
+            .get(k)
+            .and_then(|v| v.as_str())
+            .is_some_and(|s| !s.trim().is_empty())
+        {
+            return Err(format!("json-package-manifest missing `{k}`"));
+        }
+    }
+    for sec in ["dependencies", "devDependencies"] {
+        if let Some(deps) = obj.get(sec).and_then(|v| v.as_object()) {
+            for (pkg, v) in deps {
+                let bad = v
+                    .as_str()
+                    .is_some_and(|s| s.trim() == "*" || s.trim().eq_ignore_ascii_case("latest"));
+                if bad {
+                    return Err(format!("json-package-manifest unpinned dependency `{pkg}`"));
+                }
+            }
         }
     }
     Ok(())
@@ -117,29 +149,7 @@ pub fn validate_style(style: EntityStyle, doc: &str) -> Result<(), String> {
             &["[package]", "name =", "edition =", "license ="],
             &["\"*\""],
         ),
-        EntityStyle::KubernetesPodSpec => {
-            let lines: Vec<&str> = doc
-                .lines()
-                .map(|l| l.split('#').next().unwrap_or("").trim_end())
-                .filter(|l| !l.trim().is_empty())
-                .collect();
-            let body = lines.strip_prefix(&["---"]).unwrap_or(&lines);
-            let bad = body.iter().any(|l| {
-                let t = l.trim();
-                t.starts_with("---")
-                    || t.starts_with("...")
-                    || (l.starts_with("kind:") && *l != "kind: Pod")
-            });
-            if bad || !body.contains(&"kind: Pod") || !body.contains(&"apiVersion: v1") {
-                return Err("kubernetes-pod-spec requires single-document `kind: Pod`".into());
-            }
-            check_keys(
-                &body.join("\n"),
-                n,
-                &["runAsNonRoot: true"],
-                &[":latest", "runAsNonRoot: false"],
-            )
-        }
+        EntityStyle::JsonPackageManifest => validate_json_pkg(doc),
         EntityStyle::Dockerfile => validate_dockerfile(doc),
         EntityStyle::GitHubActions => validate_gha(doc),
     }
