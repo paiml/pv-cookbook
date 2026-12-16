@@ -107,13 +107,18 @@ fn pv4_specific_refusals_name_root_cause() {
         ),
         Err(ref m) if m.contains("must be a string")
     ));
-    assert!(matches!(
-        validate_style(
-            EntityStyle::JsonPackageManifest,
-            r#"{"name":"app","version":"1.0.0","license":"MIT","dependencies":{"lib":"^1.2.3"}}"#
-        ),
-        Err(ref m) if m.contains("unpinned dependency")
-    ));
+    for bad_ver in ["^1.2.3", "1.x", "1", "1.X"] {
+        let doc = format!(
+            r#"{{"name":"app","version":"1.0.0","license":"MIT","dependencies":{{"lib":"{bad_ver}"}}}}"#
+        );
+        assert!(
+            matches!(
+                validate_style(EntityStyle::JsonPackageManifest, &doc),
+                Err(ref m) if m.contains("unpinned dependency")
+            ),
+            "must refuse unpinned version {bad_ver}"
+        );
+    }
 
     // Lowercase `from debian:latest` must refuse.
     assert!(matches!(

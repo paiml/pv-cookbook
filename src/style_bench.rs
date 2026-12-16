@@ -98,10 +98,15 @@ fn validate_dep_map(sec: &str, raw: &serde_json::Value) -> Result<(), String> {
         let s = v
             .as_str()
             .ok_or_else(|| format!("`{pkg}` must be a string"))?;
-        let b = s.as_bytes();
-        let ok = b.first().is_some_and(u8::is_ascii_digit)
-            && b.iter()
-                .all(|c| c.is_ascii_alphanumeric() || b"._+-".contains(c));
+        let (core, rest) = s.split_once(['-', '+']).unwrap_or((s, ""));
+        let ok = core.split('.').count() == 3
+            && core
+                .split('.')
+                .all(|p| !p.is_empty() && p.bytes().all(|b| b.is_ascii_digit()))
+            && (!s.contains(['-', '+']) || !rest.is_empty())
+            && rest
+                .bytes()
+                .all(|b| b.is_ascii_alphanumeric() || b"._+-".contains(&b));
         if !ok {
             return Err(format!("unpinned dependency `{pkg}`"));
         }
@@ -125,7 +130,6 @@ fn validate_json_pkg(doc: &str) -> Result<(), String> {
     }
     Ok(())
 }
-/// Fail-closed validator for each natural-entity style.
 pub fn validate_style(style: EntityStyle, doc: &str) -> Result<(), String> {
     const KC: &[&str] = &["metadata:", "equations:", "falsification_tests:"];
     const CM: &[&str] = &["[package]", "name =", "edition =", "license ="];
@@ -141,8 +145,6 @@ pub fn validate_style(style: EntityStyle, doc: &str) -> Result<(), String> {
         EntityStyle::GitHubActions => validate_gha(doc),
     }
 }
-
-/// Measured throughput & fail-closed refusal metrics for one entity style.
 #[derive(Debug, Clone, PartialEq)]
 pub struct StyleBenchRow {
     pub style: EntityStyle,
@@ -153,8 +155,6 @@ pub struct StyleBenchRow {
     pub p50_us: f64,
     pub p99_us: f64,
 }
-
-/// Benchmark all 5 natural-entity styles over `iterations` runs and verify fail-closed refusal.
 pub fn run_style_benchmark(iterations: usize) -> Result<Vec<StyleBenchRow>, String> {
     if iterations == 0 {
         return Err("iterations must be >= 1".into());
