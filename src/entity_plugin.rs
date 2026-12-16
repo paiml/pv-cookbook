@@ -66,7 +66,7 @@ pub fn validate_entity_yaml(style: EntityStyle, yaml: &str) -> Result<usize, Str
         return Err(format!("{}: empty YAML payload", style.slug()));
     }
     for section in style.required_sections() {
-        if !yaml.lines().any(|l| l.trim_start().starts_with(section)) {
+        if !yaml.lines().any(|l| l.starts_with(section)) {
             return Err(format!(
                 "{}: missing required section `{section}`",
                 style.slug()

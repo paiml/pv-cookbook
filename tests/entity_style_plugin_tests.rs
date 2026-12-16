@@ -30,6 +30,12 @@ fn pv4_missing_required_section_fails_closed_naming_section() {
     let err2 = validate_entity_yaml(EntityStyle::GitHubActions, gha_bad)
         .expect_err("missing permissions must fail");
     assert!(err2.contains("permissions:"), "got: {err2}");
+
+    let gha_nested =
+        "metadata:\n  id: ci\njobs:\n  build:\n    permissions:\n      contents: read\n";
+    let err3 = validate_entity_yaml(EntityStyle::GitHubActions, gha_nested)
+        .expect_err("job-nested permissions without top-level permissions must fail");
+    assert!(err3.contains("permissions:"), "got: {err3}");
 }
 
 #[test]
