@@ -86,17 +86,13 @@ fn validate_dockerfile(doc: &str) -> Result<(), String> {
 
 fn validate_gha(doc: &str) -> Result<(), String> {
     check_keys(doc, "github-actions", &["on:", "permissions:"], &[])?;
-    for l in doc.lines() {
-        if let Some((_, rhs)) = l.split_once("uses:") {
-            let rhs = rhs.trim();
-            let sha = rhs.rsplit_once('@').map_or("", |(_, r)| r);
-            if sha.len() != 40
-                || !sha
-                    .bytes()
-                    .all(|b| b.is_ascii_hexdigit() && !b.is_ascii_uppercase())
-            {
-                return Err(format!("github-actions unpinned `uses: {rhs}`"));
-            }
+    for rhs in doc
+        .lines()
+        .filter_map(|l| l.split_once("uses:").map(|(_, r)| r.trim()))
+    {
+        let sha = rhs.rsplit_once('@').map_or("", |(_, r)| r);
+        if sha.len() != 40 || !sha.bytes().all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f')) {
+            return Err(format!("github-actions unpinned `uses: {rhs}`"));
         }
     }
     Ok(())
@@ -104,10 +100,10 @@ fn validate_gha(doc: &str) -> Result<(), String> {
 
 /// Fail-closed validator for each natural-entity style.
 pub fn validate_style(style: EntityStyle, doc: &str) -> Result<(), String> {
-    if doc.trim().is_empty() {
-        return Err(format!("{}: empty document", style.as_str()));
-    }
     let n = style.as_str();
+    if doc.trim().is_empty() {
+        return Err(format!("{n}: empty document"));
+    }
     match style {
         EntityStyle::KernelContract => check_keys(
             doc,
