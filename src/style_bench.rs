@@ -72,14 +72,13 @@ fn validate_dockerfile(doc: &str) -> Result<(), String> {
             last_user = it.next();
         }
     }
-    let ok = last_user.is_some_and(|s| {
-        let u = s.split(':').next().unwrap_or("");
-        !u.is_empty() && !u.eq_ignore_ascii_case("root") && u != "0"
-    });
     if !has_from {
         return Err("dockerfile missing FROM".into());
     }
-    if !ok {
+    if !last_user.is_some_and(|s| {
+        let u = s.split(':').next().unwrap_or("");
+        !u.is_empty() && !u.eq_ignore_ascii_case("root") && u != "0"
+    }) {
         return Err("dockerfile requires non-root USER".into());
     }
     Ok(())
