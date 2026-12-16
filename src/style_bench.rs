@@ -127,13 +127,10 @@ pub fn validate_style(style: EntityStyle, doc: &str) -> Result<(), String> {
                 .lines()
                 .map(|l| l.split('#').next().unwrap_or("").trim_end())
                 .collect();
-            let has_sep = lines.iter().any(|l| l.trim() == "---");
-            let kinds: Vec<&str> = lines
+            let bad_doc = lines
                 .iter()
-                .copied()
-                .filter(|l| l.starts_with("kind:"))
-                .collect();
-            if has_sep || kinds != ["kind: Pod"] {
+                .any(|l| l.trim() == "---" || (l.starts_with("kind:") && *l != "kind: Pod"));
+            if bad_doc || !lines.contains(&"kind: Pod") {
                 return Err("kubernetes-pod-spec requires single-document `kind: Pod`".into());
             }
             check_keys(
