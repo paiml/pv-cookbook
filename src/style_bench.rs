@@ -11,7 +11,6 @@ pub enum EntityStyle {
     CargoManifest,
     JsonPackageManifest,
 }
-
 impl EntityStyle {
     pub const ALL: [Self; 5] = [
         Self::KernelContract,
@@ -20,7 +19,6 @@ impl EntityStyle {
         Self::CargoManifest,
         Self::JsonPackageManifest,
     ];
-
     pub const fn as_str(self) -> &'static str {
         match self {
             Self::KernelContract => "kernel-contract",
@@ -30,8 +28,6 @@ impl EntityStyle {
             Self::JsonPackageManifest => "json-package-manifest",
         }
     }
-
-    /// Canonical `(valid, invalid)` fixture pair for this entity style.
     pub const fn fixtures(self) -> (&'static str, &'static str) {
         match self {
             Self::KernelContract => ("metadata:\nequations:\nfalsification_tests:\n", "metadata:\nequations:\n"),
@@ -58,7 +54,6 @@ fn check_keys(doc: &str, name: &str, req: &[&str], ban: &[&str]) -> Result<(), S
     }
     Ok(())
 }
-
 fn validate_dockerfile(doc: &str) -> Result<(), String> {
     let (mut has_from, mut last_user) = (false, None);
     for t in doc.lines().map(str::trim) {
@@ -85,51 +80,42 @@ fn validate_dockerfile(doc: &str) -> Result<(), String> {
     ok.then_some(())
         .ok_or_else(|| "dockerfile requires non-root USER".into())
 }
-
 fn validate_gha(doc: &str) -> Result<(), String> {
     check_keys(doc, "github-actions", &["on:", "permissions:"], &[])?;
     for (_, rhs) in doc.lines().filter_map(|l| l.split_once("uses:")) {
-        let rhs = rhs.trim();
-        let sha = rhs.rsplit_once('@').map_or("", |(_, r)| r);
+        let sha = rhs.trim().rsplit_once('@').map_or("", |(_, r)| r);
         if sha.len() != 40 || !sha.bytes().all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f')) {
-            return Err(format!("github-actions unpinned `uses: {rhs}`"));
+            return Err(format!("github-actions unpinned `uses: {}`", rhs.trim()));
         }
     }
     Ok(())
 }
-
 fn validate_dep_map(sec: &str, raw: &serde_json::Value) -> Result<(), String> {
-    let Some(deps) = raw.as_object() else {
-        return Err(format!("{sec} must be an object"));
-    };
+    let deps = raw
+        .as_object()
+        .ok_or_else(|| format!("{sec} must be an object"))?;
     for (pkg, v) in deps {
-        let Some(s) = v.as_str() else {
-            return Err(format!("`{pkg}` must be a string"));
-        };
+        let s = v
+            .as_str()
+            .ok_or_else(|| format!("`{pkg}` must be a string"))?;
         let b = s.as_bytes();
         let ok = b.first().is_some_and(u8::is_ascii_digit)
             && b.iter()
                 .all(|c| c.is_ascii_alphanumeric() || b"._+-".contains(c));
         if !ok {
-            return Err(format!("json-package-manifest unpinned dependency `{pkg}`"));
+            return Err(format!("unpinned dependency `{pkg}`"));
         }
     }
     Ok(())
 }
-
 fn validate_json_pkg(doc: &str) -> Result<(), String> {
     use serde_json::Value;
     let val: Value = serde_json::from_str(doc).map_err(|e| format!("invalid JSON: {e}"))?;
     let obj = val.as_object().ok_or("root must be a JSON object")?;
     for k in ["name", "version", "license"] {
-        if obj
-            .get(k)
-            .and_then(Value::as_str)
-            .unwrap_or("")
-            .trim()
-            .is_empty()
-        {
-            return Err(format!("json-package-manifest missing `{k}`"));
+        let s = obj.get(k).and_then(Value::as_str).unwrap_or("");
+        if s.trim().is_empty() {
+            return Err(format!("missing `{k}`"));
         }
     }
     for sec in ["dependencies", "devDependencies"] {
@@ -139,7 +125,6 @@ fn validate_json_pkg(doc: &str) -> Result<(), String> {
     }
     Ok(())
 }
-
 /// Fail-closed validator for each natural-entity style.
 pub fn validate_style(style: EntityStyle, doc: &str) -> Result<(), String> {
     const KC: &[&str] = &["metadata:", "equations:", "falsification_tests:"];
