@@ -4,6 +4,7 @@
 //! from the rules in each recipe's `shapes.yaml`. Same input, same bytes out.
 
 mod beat;
+pub mod entity_plugin;
 mod input;
 mod look;
 mod nt;
