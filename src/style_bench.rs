@@ -57,19 +57,54 @@ fn check_keys(doc: &str, name: &str, req: &[&str], ban: Option<&str>) -> Result<
 }
 
 fn validate_dockerfile(doc: &str) -> Result<(), String> {
-    let fl = doc
+    let froms: Vec<&str> = doc
         .lines()
-        .find(|l| l.trim_start().starts_with("FROM "))
-        .ok_or("dockerfile missing FROM")?;
-    if fl.contains(":latest") || !fl.contains("@sha256:") {
-        return Err("dockerfile FROM must pin @sha256 digest".into());
+        .map(str::trim_start)
+        .filter(|l| l.starts_with("FROM "))
+        .collect();
+    if froms.is_empty() {
+        return Err("dockerfile missing FROM".into());
     }
-    let has_user = doc
+    for fl in froms {
+        if fl.contains(":latest") || !fl.contains("@sha256:") {
+            return Err("dockerfile FROM must pin @sha256 digest".into());
+        }
+    }
+    let last_user = doc
         .lines()
         .map(str::trim)
-        .any(|t| t.starts_with("USER ") && t != "USER root" && t != "USER 0");
-    if !has_user {
+        .filter_map(|t| t.strip_prefix("USER ").map(str::trim))
+        .next_back();
+    let is_non_root = last_user.is_some_and(|spec| {
+        let uid = spec.split(':').next().unwrap_or("").trim();
+        !uid.is_empty() && !uid.eq_ignore_ascii_case("root") && uid != "0"
+    });
+    if !is_non_root {
         return Err("dockerfile requires non-root USER".into());
+    }
+    Ok(())
+}
+
+fn validate_k8s_pod(doc: &str) -> Result<(), String> {
+    let active: Vec<&str> = doc
+        .lines()
+        .map(|l| l.split('#').next().unwrap_or("").trim())
+        .filter(|l| !l.is_empty())
+        .collect();
+    if !active.iter().any(|l| l.contains("apiVersion:")) {
+        return Err("kubernetes-pod-spec missing `apiVersion:`".into());
+    }
+    if !active.iter().any(|l| l.contains("kind: Pod")) {
+        return Err("kubernetes-pod-spec missing `kind: Pod`".into());
+    }
+    if active.iter().any(|l| l.contains(":latest")) {
+        return Err("kubernetes-pod-spec forbids `:latest`".into());
+    }
+    if active.iter().any(|l| l.contains("runAsNonRoot: false")) {
+        return Err("kubernetes-pod-spec forbids `runAsNonRoot: false`".into());
+    }
+    if !active.iter().any(|l| l.contains("runAsNonRoot: true")) {
+        return Err("kubernetes-pod-spec missing `runAsNonRoot: true`".into());
     }
     Ok(())
 }
@@ -111,12 +146,7 @@ pub fn validate_style(style: EntityStyle, doc: &str) -> Result<(), String> {
             &["[package]", "name =", "edition =", "license ="],
             Some("\"*\""),
         ),
-        EntityStyle::KubernetesPodSpec => check_keys(
-            doc,
-            n,
-            &["apiVersion:", "kind: Pod", "runAsNonRoot: true"],
-            Some(":latest"),
-        ),
+        EntityStyle::KubernetesPodSpec => validate_k8s_pod(doc),
         EntityStyle::Dockerfile => validate_dockerfile(doc),
         EntityStyle::GitHubActions => validate_gha(doc),
     }

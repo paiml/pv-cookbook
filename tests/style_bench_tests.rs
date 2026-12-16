@@ -53,6 +53,32 @@ fn pv4_specific_refusals_name_root_cause() {
         "metadata:\n  id: x\nequations:\n",
     );
     assert!(matches!(kc, Err(ref m) if m.contains("falsification_tests")));
+
+    // Multi-stage Dockerfile with unpinned final FROM must refuse.
+    let multi = "FROM rust@sha256:0123456789abcdef AS build\nFROM debian:latest\nUSER app\n";
+    assert!(matches!(
+        validate_style(EntityStyle::Dockerfile, multi),
+        Err(ref m) if m.contains("@sha256")
+    ));
+
+    // USER 0:0 and USER root:root must refuse as root.
+    for root_user in ["USER 0:0", "USER root:root", "USER 0"] {
+        let df_root = format!("FROM debian@sha256:0123456789abcdef\n{root_user}\n");
+        assert!(
+            matches!(
+                validate_style(EntityStyle::Dockerfile, &df_root),
+                Err(ref m) if m.contains("non-root")
+            ),
+            "must refuse {root_user}"
+        );
+    }
+
+    // K8s YAML with runAsNonRoot: false + commented # runAsNonRoot: true must refuse.
+    let k8s_comment = "apiVersion: v1\nkind: Pod\nrunAsNonRoot: false\n# runAsNonRoot: true\n";
+    assert!(matches!(
+        validate_style(EntityStyle::KubernetesPodSpec, k8s_comment),
+        Err(ref m) if m.contains("runAsNonRoot")
+    ));
 }
 
 #[test]
