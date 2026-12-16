@@ -125,7 +125,7 @@ pub fn validate_style(style: EntityStyle, doc: &str) -> Result<(), String> {
         EntityStyle::KubernetesPodSpec => {
             let lines: Vec<&str> = doc
                 .lines()
-                .map(|l| l.split('#').next().unwrap_or("").trim())
+                .map(|l| l.split('#').next().unwrap_or("").trim_end())
                 .collect();
             if !lines.contains(&"kind: Pod") {
                 return Err("kubernetes-pod-spec missing exact `kind: Pod`".into());
