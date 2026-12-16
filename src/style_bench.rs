@@ -88,10 +88,8 @@ fn validate_dockerfile(doc: &str) -> Result<(), String> {
 
 fn validate_gha(doc: &str) -> Result<(), String> {
     check_keys(doc, "github-actions", &["on:", "permissions:"], &[])?;
-    for rhs in doc
-        .lines()
-        .filter_map(|l| l.split_once("uses:").map(|(_, r)| r.trim()))
-    {
+    for (_, rhs) in doc.lines().filter_map(|l| l.split_once("uses:")) {
+        let rhs = rhs.trim();
         let sha = rhs.rsplit_once('@').map_or("", |(_, r)| r);
         if sha.len() != 40 || !sha.bytes().all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f')) {
             return Err(format!("github-actions unpinned `uses: {rhs}`"));
@@ -101,29 +99,29 @@ fn validate_gha(doc: &str) -> Result<(), String> {
 }
 
 fn validate_json_pkg(doc: &str) -> Result<(), String> {
-    let val: serde_json::Value = serde_json::from_str(doc)
-        .map_err(|e| format!("json-package-manifest invalid JSON: {e}"))?;
-    let obj = val
-        .as_object()
-        .ok_or("json-package-manifest root must be a JSON object")?;
+    use serde_json::Value;
+    let val: Value = serde_json::from_str(doc).map_err(|e| format!("invalid JSON: {e}"))?;
+    let obj = val.as_object().ok_or("root must be a JSON object")?;
     for k in ["name", "version", "license"] {
         if !obj
             .get(k)
-            .and_then(|v| v.as_str())
+            .and_then(Value::as_str)
             .is_some_and(|s| !s.trim().is_empty())
         {
             return Err(format!("json-package-manifest missing `{k}`"));
         }
     }
     for sec in ["dependencies", "devDependencies"] {
-        if let Some(deps) = obj.get(sec).and_then(|v| v.as_object()) {
-            for (pkg, v) in deps {
-                let bad = v
-                    .as_str()
-                    .is_some_and(|s| s.trim() == "*" || s.trim().eq_ignore_ascii_case("latest"));
-                if bad {
-                    return Err(format!("json-package-manifest unpinned dependency `{pkg}`"));
-                }
+        for (pkg, v) in obj
+            .get(sec)
+            .and_then(Value::as_object)
+            .into_iter()
+            .flatten()
+        {
+            if v.as_str()
+                .is_some_and(|s| s.trim() == "*" || s.trim().eq_ignore_ascii_case("latest"))
+            {
+                return Err(format!("json-package-manifest unpinned dependency `{pkg}`"));
             }
         }
     }
@@ -132,23 +130,15 @@ fn validate_json_pkg(doc: &str) -> Result<(), String> {
 
 /// Fail-closed validator for each natural-entity style.
 pub fn validate_style(style: EntityStyle, doc: &str) -> Result<(), String> {
+    const KC: &[&str] = &["metadata:", "equations:", "falsification_tests:"];
+    const CM: &[&str] = &["[package]", "name =", "edition =", "license ="];
     let n = style.as_str();
     if doc.trim().is_empty() {
         return Err(format!("{n}: empty document"));
     }
     match style {
-        EntityStyle::KernelContract => check_keys(
-            doc,
-            n,
-            &["metadata:", "equations:", "falsification_tests:"],
-            &[],
-        ),
-        EntityStyle::CargoManifest => check_keys(
-            doc,
-            n,
-            &["[package]", "name =", "edition =", "license ="],
-            &["\"*\""],
-        ),
+        EntityStyle::KernelContract => check_keys(doc, n, KC, &[]),
+        EntityStyle::CargoManifest => check_keys(doc, n, CM, &["\"*\""]),
         EntityStyle::JsonPackageManifest => validate_json_pkg(doc),
         EntityStyle::Dockerfile => validate_dockerfile(doc),
         EntityStyle::GitHubActions => validate_gha(doc),
