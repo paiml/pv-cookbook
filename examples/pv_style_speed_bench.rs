@@ -3,16 +3,10 @@
 use pv_cookbook::style_bench::run_style_benchmark;
 
 fn main() -> Result<(), String> {
-    println!("| Style | Iters | Valid | Refused | Contracts/sec | p50 (us) | p99 (us) |");
     for r in run_style_benchmark(1_000)? {
-        let (s, i, v, f) = (
-            r.style.as_str(),
-            r.iterations,
-            r.valid_passed,
-            r.invalid_refused,
-        );
+        let s = r.style.as_str();
         println!(
-            "| {s} | {i} | {v} | {f} | {:.0} | {:.3} | {:.3} |",
+            "{s}: {:.0} c/s p50={:.3}us p99={:.3}us",
             r.contracts_per_sec, r.p50_us, r.p99_us
         );
     }

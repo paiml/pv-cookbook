@@ -59,22 +59,24 @@ fn check_keys(doc: &str, name: &str, req: &[&str], ban: &[&str]) -> Result<(), S
 fn validate_dockerfile(doc: &str) -> Result<(), String> {
     let (mut has_from, mut last_user) = (false, None);
     for t in doc.lines().map(str::trim) {
-        if t.starts_with("FROM ") {
+        let up = t.to_ascii_uppercase();
+        if up.starts_with("FROM ") {
             has_from = true;
-            if t.contains(":latest") || !t.contains("@sha256:") {
+            last_user = None;
+            if up.contains(":LATEST") || !up.contains("@SHA256:") {
                 return Err("dockerfile FROM must pin @sha256 digest".into());
             }
-        } else if let Some(u) = t.strip_prefix("USER ") {
-            last_user = Some(u.trim());
+        } else if up.starts_with("USER ") {
+            last_user = Some(t[5..].trim());
         }
     }
+    let ok = last_user.is_some_and(|s| {
+        let u = s.split(':').next().unwrap_or("").trim();
+        !u.is_empty() && !u.eq_ignore_ascii_case("root") && u != "0"
+    });
     if !has_from {
         return Err("dockerfile missing FROM".into());
     }
-    let ok = last_user.is_some_and(|s| {
-        let uid = s.split(':').next().unwrap_or("").trim();
-        !uid.is_empty() && !uid.eq_ignore_ascii_case("root") && uid != "0"
-    });
     if !ok {
         return Err("dockerfile requires non-root USER".into());
     }

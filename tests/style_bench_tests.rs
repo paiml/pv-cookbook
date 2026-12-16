@@ -79,6 +79,19 @@ fn pv4_specific_refusals_name_root_cause() {
         validate_style(EntityStyle::KubernetesPodSpec, k8s_comment),
         Err(ref m) if m.contains("runAsNonRoot")
     ));
+
+    // Lowercase `from debian:latest` must refuse.
+    assert!(matches!(
+        validate_style(EntityStyle::Dockerfile, "from debian:latest\nuser app\n"),
+        Err(ref m) if m.contains("@sha256")
+    ));
+
+    // Multi-stage Dockerfile where USER app is only in builder stage (final stage is root) must refuse.
+    let root_final = "FROM debian@sha256:0123456789abcdef AS build\nUSER app\nFROM debian@sha256:0123456789abcdef\n";
+    assert!(matches!(
+        validate_style(EntityStyle::Dockerfile, root_final),
+        Err(ref m) if m.contains("non-root")
+    ));
 }
 
 #[test]
