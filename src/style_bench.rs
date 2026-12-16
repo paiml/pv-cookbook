@@ -57,25 +57,20 @@ fn check_keys(doc: &str, name: &str, req: &[&str], ban: &[&str]) -> Result<(), S
 }
 
 fn validate_dockerfile(doc: &str) -> Result<(), String> {
-    let froms: Vec<&str> = doc
-        .lines()
-        .map(str::trim_start)
-        .filter(|l| l.starts_with("FROM "))
-        .collect();
-    if froms.is_empty() {
+    let (mut has_from, mut last_user) = (false, None);
+    for t in doc.lines().map(str::trim) {
+        if t.starts_with("FROM ") {
+            has_from = true;
+            if t.contains(":latest") || !t.contains("@sha256:") {
+                return Err("dockerfile FROM must pin @sha256 digest".into());
+            }
+        } else if let Some(u) = t.strip_prefix("USER ") {
+            last_user = Some(u.trim());
+        }
+    }
+    if !has_from {
         return Err("dockerfile missing FROM".into());
     }
-    if froms
-        .iter()
-        .any(|fl| fl.contains(":latest") || !fl.contains("@sha256:"))
-    {
-        return Err("dockerfile FROM must pin @sha256 digest".into());
-    }
-    let last_user = doc
-        .lines()
-        .map(str::trim)
-        .filter_map(|t| t.strip_prefix("USER ").map(str::trim))
-        .next_back();
     let ok = last_user.is_some_and(|s| {
         let uid = s.split(':').next().unwrap_or("").trim();
         !uid.is_empty() && !uid.eq_ignore_ascii_case("root") && uid != "0"
@@ -86,34 +81,19 @@ fn validate_dockerfile(doc: &str) -> Result<(), String> {
     Ok(())
 }
 
-fn validate_k8s_pod(doc: &str) -> Result<(), String> {
-    let active: String = doc
-        .lines()
-        .map(|l| l.split('#').next().unwrap_or("").trim())
-        .filter(|l| !l.is_empty())
-        .collect::<Vec<_>>()
-        .join("\n");
-    check_keys(
-        &active,
-        "kubernetes-pod-spec",
-        &["apiVersion:", "kind: Pod", "runAsNonRoot: true"],
-        &[":latest", "runAsNonRoot: false"],
-    )
-}
-
 fn validate_gha(doc: &str) -> Result<(), String> {
     check_keys(doc, "github-actions", &["on:", "permissions:"], &[])?;
-    for rhs in doc
-        .lines()
-        .filter_map(|l| l.split_once("uses:").map(|(_, r)| r.trim()))
-    {
-        let sha = rhs.rsplit_once('@').map_or("", |(_, r)| r);
-        if sha.len() != 40
-            || !sha
-                .bytes()
-                .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
-        {
-            return Err(format!("github-actions unpinned `uses: {rhs}`"));
+    for l in doc.lines() {
+        if let Some((_, rhs)) = l.split_once("uses:") {
+            let rhs = rhs.trim();
+            let sha = rhs.rsplit_once('@').map_or("", |(_, r)| r);
+            if sha.len() != 40
+                || !sha
+                    .bytes()
+                    .all(|b| b.is_ascii_hexdigit() && !b.is_ascii_uppercase())
+            {
+                return Err(format!("github-actions unpinned `uses: {rhs}`"));
+            }
         }
     }
     Ok(())
@@ -138,7 +118,19 @@ pub fn validate_style(style: EntityStyle, doc: &str) -> Result<(), String> {
             &["[package]", "name =", "edition =", "license ="],
             &["\"*\""],
         ),
-        EntityStyle::KubernetesPodSpec => validate_k8s_pod(doc),
+        EntityStyle::KubernetesPodSpec => {
+            let active: String = doc
+                .lines()
+                .map(|l| l.split('#').next().unwrap_or(""))
+                .collect::<Vec<_>>()
+                .join("\n");
+            check_keys(
+                &active,
+                n,
+                &["apiVersion:", "kind: Pod", "runAsNonRoot: true"],
+                &[":latest", "runAsNonRoot: false"],
+            )
+        }
         EntityStyle::Dockerfile => validate_dockerfile(doc),
         EntityStyle::GitHubActions => validate_gha(doc),
     }
