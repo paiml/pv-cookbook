@@ -98,31 +98,43 @@ fn validate_gha(doc: &str) -> Result<(), String> {
     Ok(())
 }
 
+fn validate_dep_map(sec: &str, raw: &serde_json::Value) -> Result<(), String> {
+    let Some(deps) = raw.as_object() else {
+        return Err(format!("{sec} must be an object"));
+    };
+    for (pkg, v) in deps {
+        let Some(s) = v.as_str() else {
+            return Err(format!("`{pkg}` must be a string"));
+        };
+        let b = s.as_bytes();
+        let ok = b.first().is_some_and(u8::is_ascii_digit)
+            && b.iter()
+                .all(|c| c.is_ascii_alphanumeric() || b"._+-".contains(c));
+        if !ok {
+            return Err(format!("json-package-manifest unpinned dependency `{pkg}`"));
+        }
+    }
+    Ok(())
+}
+
 fn validate_json_pkg(doc: &str) -> Result<(), String> {
     use serde_json::Value;
     let val: Value = serde_json::from_str(doc).map_err(|e| format!("invalid JSON: {e}"))?;
     let obj = val.as_object().ok_or("root must be a JSON object")?;
     for k in ["name", "version", "license"] {
-        if !obj
+        if obj
             .get(k)
             .and_then(Value::as_str)
-            .is_some_and(|s| !s.trim().is_empty())
+            .unwrap_or("")
+            .trim()
+            .is_empty()
         {
             return Err(format!("json-package-manifest missing `{k}`"));
         }
     }
     for sec in ["dependencies", "devDependencies"] {
-        for (pkg, v) in obj
-            .get(sec)
-            .and_then(Value::as_object)
-            .into_iter()
-            .flatten()
-        {
-            if v.as_str()
-                .is_some_and(|s| s.trim() == "*" || s.trim().eq_ignore_ascii_case("latest"))
-            {
-                return Err(format!("json-package-manifest unpinned dependency `{pkg}`"));
-            }
+        if let Some(raw) = obj.get(sec) {
+            validate_dep_map(sec, raw)?;
         }
     }
     Ok(())
