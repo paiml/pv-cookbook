@@ -100,6 +100,13 @@ fn pv4_specific_refusals_name_root_cause() {
         Err(ref m) if m.contains("kind: Pod")
     ));
 
+    // Multi-document YAML stream smuggling `kind: Pod` after `---` must refuse.
+    let multi_doc = "apiVersion: policy/v1\nkind: PodDisruptionBudget\n---\napiVersion: v1\nkind: Pod\nrunAsNonRoot: true\n";
+    assert!(matches!(
+        validate_style(EntityStyle::KubernetesPodSpec, multi_doc),
+        Err(ref m) if m.contains("single-document")
+    ));
+
     // TAB-separated `FROM\tdebian:latest` and `USER\troot` must refuse.
     assert!(matches!(
         validate_style(EntityStyle::Dockerfile, "FROM\tdebian:latest\nUSER\tapp\n"),
