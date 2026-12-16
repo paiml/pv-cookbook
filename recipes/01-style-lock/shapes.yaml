@@ -1,0 +1,44 @@
+# The rules for one style. Change the numbers to your style's numbers.
+shapes:
+  # The words are yours. Nobody edits them by accident, and no agent "improves" them.
+  - id: prose-locked
+    targetClass: style:Style
+    properties:
+      - { path: style:proseSha, minCount: 1, equals: style:approvedSha }
+
+  # The light stays warm: a real range, inside golden hour.
+  - id: light-warm
+    targetClass: style:Style
+    properties:
+      - { path: style:kelvinMin, minCount: 1, minInclusive: 1800, lessThan: style:kelvinMax }
+      - { path: style:kelvinMax, minCount: 1, maxInclusive: 3500 }
+
+  - id: light-from-behind
+    targetClass: style:Style
+    properties:
+      - { path: style:lightFrom, minCount: 1, in: [behind] }
+
+  # Slow motion needs more frames shot than played.
+  - id: slow-motion
+    targetClass: style:Style
+    properties:
+      - { path: style:playbackFps, minCount: 1, minInclusive: 1, lessThan: style:captureFpsMin }
+      - { path: style:captureFpsMin, minCount: 1, lessThanOrEquals: style:captureFpsMax }
+
+  # "Handheld" in one place and "static" in another: the model picks one, and you do not know which.
+  - id: one-camera-move
+    targetClass: style:Style
+    properties:
+      - { path: style:cameraMove, minCount: 1, maxCount: 1 }
+
+  # Every anchor really is in the prose. Recipes 02 and 03 depend on these.
+  - id: anchors-in-prose
+    targetClass: style:Style
+    properties:
+      - { path: style:anchor, minCount: 3, equals: style:anchorInProse }
+
+  # A banned word that is also an anchor: recipe 02 could never pass.
+  - id: no-self-conflict
+    targetClass: style:Style
+    properties:
+      - { path: style:bannedButWanted, maxCount: 0 }

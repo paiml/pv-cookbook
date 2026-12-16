@@ -1,0 +1,172 @@
+# Two kinds of rule: the style survives the move, and each request fits its model.
+#
+# Violation = the limit is on the vendor's own page. Warning = only a secondary guide says so, or the
+# vendor calls it a recommendation. Sources and dates are in README.md. Vendors change limits: re-check.
+shapes:
+  # ---- the style survives ----
+  - id: every-model-covered
+    targetClass: port:PortedStyle
+    properties:
+      - { path: port:hasModel, hasValue: nano-banana-3 }
+      - { path: port:hasModel, hasValue: seedream-5.5 }
+      - { path: port:hasModel, hasValue: wan2.7-image-pro }
+      - { path: port:hasModel, hasValue: minimax-h3-image }
+
+  - id: style-survives
+    targetClass: port:Request
+    properties:
+      - { path: port:anchorWanted, minCount: 1, equals: port:anchorFound }
+
+  - id: no-banned-words
+    targetClass: port:Request
+    properties:
+      - { path: port:bannedWord, maxCount: 0 }
+
+  - id: every-reference-has-a-job
+    targetClass: port:Request
+    properties:
+      - { path: port:refsWithoutRole, minCount: 1, maxInclusive: 0 }
+
+  # ---- Nano Banana 3 ----
+  - id: nano-params
+    targetClass: port:nano-banana-3
+    properties:
+      - { path: port:paramName, in: [aspect_ratio, image_size, thinking_level, background, mime_type] }
+      - { path: port:aspect_ratio, in: ["1:1", "3:2", "2:3", "3:4", "4:3", "1:4", "4:1", "4:5", "5:4", "1:8", "8:1", "9:16", "16:9", "21:9"] }
+      - { path: port:sizeTier, in: [1K, 2K, 4K, 8K] }
+      - { path: port:thinking_level, in: [minimal, medium, high] }
+      - { path: port:background, in: [auto, transparent, opaque] }
+      - { path: port:mime_type, in: [image/png, image/jpeg] }
+
+  - id: nano-exact-size-without-ratio
+    targetClass: port:nano-banana-3
+    or:
+      - properties: [ { path: port:sizeExact, maxCount: 0 } ]
+      - properties: [ { path: port:aspect_ratio, maxCount: 0 } ]
+
+  - id: nano-transparent-is-png
+    targetClass: port:nano-banana-3
+    or:
+      - properties: [ { path: port:background, in: [auto, opaque] } ]
+      - properties: [ { path: port:mime_type, in: [image/png] } ]
+
+  - id: nano-references
+    targetClass: port:nano-banana-3
+    properties:
+      - { path: port:refs, maxInclusive: 14, severity: Warning }
+
+  # ---- Seedream 5.5 ----
+  - id: seedream-params
+    targetClass: port:seedream-5.5
+    properties:
+      - { path: port:paramName, in: [size, output_format, background, response_format, watermark] }
+      - { path: port:sizeTier, in: [1K, 1.5K, 2K] }
+      - { path: port:output_format, in: [png, jpeg] }
+      - { path: port:background, in: [auto, transparent, opaque] }
+
+  - id: seedream-exact-size
+    targetClass: port:seedream-5.5
+    or:
+      - properties: [ { path: port:sizeExact, maxCount: 0 } ]
+      - properties:
+          - { path: port:pixels, minInclusive: 921600, maxInclusive: 8294400 }
+          - { path: port:longOverShort, maxInclusive: 16 }
+
+  - id: seedream-transparent-is-png
+    targetClass: port:seedream-5.5
+    or:
+      - properties: [ { path: port:background, in: [auto, opaque] } ]
+      - properties: [ { path: port:output_format, in: [png] } ]
+
+  - id: seedream-references
+    targetClass: port:seedream-5.5
+    properties:
+      - { path: port:refs, maxInclusive: 10 }
+
+  - id: seedream-prompt-length
+    targetClass: port:seedream-5.5
+    properties:
+      - { path: port:promptWords, maxInclusive: 600, severity: Warning }
+
+  # ---- Wan 2.7 Image Pro ----
+  - id: wan-params
+    targetClass: port:wan2.7-image-pro
+    properties:
+      - { path: port:paramName, in: [size, n, thinking_mode, enable_sequential, color_palette, seed, watermark] }
+      - { path: port:sizeTier, in: [1K, 2K, 4K] }
+      - { path: port:seed, minInclusive: 0, maxInclusive: 2147483647 }
+
+  - id: wan-prompt-length
+    targetClass: port:wan2.7-image-pro
+    properties:
+      - { path: port:promptChars, maxInclusive: 5000 }
+
+  - id: wan-references
+    targetClass: port:wan2.7-image-pro
+    properties:
+      - { path: port:refs, maxInclusive: 9 }
+
+  - id: wan-size
+    targetClass: port:wan2.7-image-pro
+    properties:
+      - { path: port:pixels, minInclusive: 589824, maxInclusive: 16777216 }
+      - { path: port:longOverShort, maxInclusive: 8 }
+
+  # Above 2K only for text to image: no references, no image set.
+  - id: wan-4k-is-text-to-image
+    targetClass: port:wan2.7-image-pro
+    or:
+      - properties: [ { path: port:pixels, maxInclusive: 4194304 } ]
+      - properties:
+          - { path: port:refs, maxInclusive: 0 }
+          - { path: port:enable_sequential, in: [false] }
+
+  - id: wan-how-many
+    targetClass: port:wan2.7-image-pro
+    or:
+      - properties: [ { path: port:n, minInclusive: 1, maxInclusive: 4 } ]
+      - properties:
+          - { path: port:n, minInclusive: 1, maxInclusive: 12 }
+          - { path: port:enable_sequential, minCount: 1, in: [true] }
+
+  - id: wan-palette-sums-to-100
+    targetClass: port:wan2.7-image-pro
+    properties:
+      - { path: port:paletteColours, minInclusive: 3, maxInclusive: 10 }
+      - { path: port:paletteSum, in: [10000] }
+      - { path: port:paletteHex, pattern: "^#[0-9A-Fa-f]{6}$" }
+
+  - id: wan-palette-is-single-image
+    targetClass: port:wan2.7-image-pro
+    or:
+      - properties: [ { path: port:paletteColours, maxCount: 0 } ]
+      - properties: [ { path: port:enable_sequential, in: [false] } ]
+
+  # ---- MiniMax H3 Image ----
+  - id: minimax-params
+    targetClass: port:minimax-h3-image
+    properties:
+      - { path: port:paramName, in: [size, aspect_ratio, area, num_inference_steps, guidance_scale, min_generation_area, seed] }
+
+  - id: minimax-six-steps
+    targetClass: port:minimax-h3-image
+    properties:
+      - { path: port:num_inference_steps, in: [6] }
+      - { path: port:guidance_scale, in: [1] }
+
+  - id: minimax-references
+    targetClass: port:minimax-h3-image
+    properties:
+      - { path: port:refs, maxInclusive: 16 }
+
+  - id: minimax-one-way-to-size
+    targetClass: port:minimax-h3-image
+    or:
+      - properties: [ { path: port:sizeExact, maxCount: 0 } ]
+      - properties: [ { path: port:aspect_ratio, maxCount: 0 }, { path: port:area, maxCount: 0 } ]
+
+  - id: minimax-size
+    targetClass: port:minimax-h3-image
+    properties:
+      - { path: port:pixels, minInclusive: 4000000, maxInclusive: 20000000, severity: Warning }
+      - { path: port:sideMod32, maxInclusive: 0, severity: Warning }

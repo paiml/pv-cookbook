@@ -1,0 +1,34 @@
+# Cuts land on the 2 and the 4. Light leaks land on the 1 of every four-bar cycle. In whole frames.
+shapes:
+  - id: clip-has-length
+    targetClass: edit:Clip
+    properties:
+      - { path: edit:start, minCount: 1, minInclusive: 0, lessThan: edit:end }
+
+  - id: asset-exists
+    targetClass: edit:Clip
+    properties:
+      - { path: edit:asset, minCount: 1, class: edit:Asset }
+
+  - id: no-overlap
+    targetClass: edit:Clip
+    properties:
+      - { path: edit:overlaps, maxCount: 0 }
+
+  # At 84 bpm and 24 fps a beat is 17.14 frames. "On the beat" means the nearest whole frame, exactly.
+  - id: cut-on-beat
+    targetClass: edit:Cut
+    properties:
+      - { path: edit:framesOffBeat, minCount: 1, maxInclusive: 0 }
+
+  - id: cut-on-the-snare
+    targetClass: edit:Cut
+    properties:
+      - { path: edit:beatInBar, minCount: 1, in: [2, 4] }
+
+  - id: leak-on-the-one
+    targetClass: edit:Leak
+    allowEmpty: "an edit may have no light leaks"
+    properties:
+      - { path: edit:framesOffBeat, minCount: 1, maxInclusive: 0 }
+      - { path: edit:beatInCycle, minCount: 1, in: [1] }

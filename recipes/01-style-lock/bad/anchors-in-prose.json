@@ -1,0 +1,4 @@
+{ "anchors": [
+  { "id": "golden-hour", "any_of": ["golden hour"] },
+  { "id": "backlit", "any_of": ["backlit"] },
+  { "id": "lens-flare", "any_of": ["lens flare"] } ] }

@@ -1,0 +1,27 @@
+# Every shot uses the same style, the same faces, and explains every change of clothes.
+shapes:
+  - id: one-style
+    targetClass: story:Shot
+    properties:
+      - { path: story:usesStyle, minCount: 1, equals: story:lockedStyle }
+
+  - id: same-person
+    targetClass: story:Shot
+    properties:
+      - { path: story:anchorWanted, minCount: 1, equals: story:anchorFound }
+
+  - id: changes-explained
+    targetClass: story:Shot
+    properties:
+      - { path: story:unexplainedChange, maxCount: 0 }
+
+  # Video starts from a still you approved, never from a fresh roll of the dice.
+  - id: starts-from-approved-still
+    targetClass: story:Shot
+    properties:
+      - { path: story:stillApproved, minCount: 1, in: [true] }
+
+  - id: no-missing-shot
+    targetClass: story:Shot
+    properties:
+      - { path: story:order, minCount: 1, equals: story:place }

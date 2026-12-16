@@ -1,0 +1,16 @@
+{
+  "fps": 24,
+  "bpm": 84,
+  "downbeat_frame": 0,
+  "beats_per_bar": 4,
+  "bars_per_cycle": 4,
+  "assets": { "gate": "shots/gate.mov", "ladder": "shots/ladder.mov", "kitchen": "shots/kitchen.mov", "song": "audio/song.wav" },
+  "clips": {
+    "c1": { "track": "V1", "asset": "gate", "start": 0, "end": 51 },
+    "c2": { "track": "V1", "asset": "ladder", "start": 51, "end": 86 },
+    "c3": { "track": "V1", "asset": "kitchen", "start": 86, "end": 189 },
+    "c4": { "track": "V1", "asset": "gate", "start": 189, "end": 360 },
+    "a1": { "track": "A1", "asset": "song", "start": 0, "end": 360 }
+  },
+  "light_leaks": [0, 274]
+}

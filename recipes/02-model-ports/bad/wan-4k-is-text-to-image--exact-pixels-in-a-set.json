@@ -1,0 +1,1 @@
+{ "requests": { "wan2.7-image-pro": { "params": { "size": "4096*2304", "enable_sequential": true, "color_palette": null } } } }

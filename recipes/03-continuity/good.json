@@ -1,0 +1,28 @@
+{
+  "style_sha256": "b62ef3c10ac7b1a12d90fc9839905a8f6595262006e565c16f4139c37ba6522a",
+  "approved_stills": ["stills/gate-04.png", "stills/ladder-11.png", "stills/kitchen-02.png"],
+  "cast": {
+    "mara": { "anchors": [
+      { "id": "hair", "any_of": ["short grey hair"] },
+      { "id": "scar", "any_of": ["scar through her left eyebrow"] },
+      { "id": "ring", "any_of": ["brass ring"] }
+    ] }
+  },
+  "shots": {
+    "gate": {
+      "order": 1, "style_sha256": "b62ef3c10ac7b1a12d90fc9839905a8f6595262006e565c16f4139c37ba6522a", "starts_from": "stills/gate-04.png",
+      "cast": { "mara": { "wearing": "green wool coat" } },
+      "prompt": "Mara opens the orchard gate. Short grey hair, a scar through her left eyebrow, a brass ring. Green wool coat."
+    },
+    "ladder": {
+      "order": 2, "style_sha256": "b62ef3c10ac7b1a12d90fc9839905a8f6595262006e565c16f4139c37ba6522a", "starts_from": "stills/ladder-11.png",
+      "cast": { "mara": { "wearing": "green wool coat" } },
+      "prompt": "Mara climbs the ladder. The brass ring taps the wood. Short grey hair, a scar through her left eyebrow. Green wool coat."
+    },
+    "kitchen": {
+      "order": 3, "style_sha256": "b62ef3c10ac7b1a12d90fc9839905a8f6595262006e565c16f4139c37ba6522a", "starts_from": "stills/kitchen-02.png",
+      "cast": { "mara": { "wearing": "white shirt", "changed_because": "She is indoors. The coat hangs on the door." } },
+      "prompt": "Mara sits at the kitchen table in a white shirt. Short grey hair, a scar through her left eyebrow. She turns the brass ring."
+    }
+  }
+}
