@@ -62,11 +62,21 @@ impl EntityStyle {
 /// # Errors
 /// Returns an error naming the missing required section or empty payload.
 pub fn validate_entity_yaml(style: EntityStyle, yaml: &str) -> Result<usize, String> {
-    if yaml.trim().is_empty() {
-        return Err(format!("{}: empty YAML payload", style.slug()));
-    }
+    let root_indent = yaml
+        .lines()
+        .filter(|l| {
+            let t = l.trim();
+            !t.is_empty() && !t.starts_with('#')
+        })
+        .map(|l| l.len() - l.trim_start().len())
+        .min()
+        .ok_or_else(|| format!("{}: empty YAML payload", style.slug()))?;
     for section in style.required_sections() {
-        if !yaml.lines().any(|l| l.starts_with(section)) {
+        let found = yaml.lines().any(|l| {
+            let trimmed = l.trim_start();
+            l.len() - trimmed.len() == root_indent && trimmed.starts_with(section)
+        });
+        if !found {
             return Err(format!(
                 "{}: missing required section `{section}`",
                 style.slug()
