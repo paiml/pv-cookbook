@@ -107,7 +107,9 @@ fn pv4_specific_refusals_name_root_cause() {
         ),
         Err(ref m) if m.contains("must be a string")
     ));
-    for bad_ver in ["^1.2.3", "1.x", "1", "1.X"] {
+    for bad_ver in [
+        "^1.2.3", "1.x", "1", "1.X", "01.2.3", "00.0.0", "1.02.3", "1.2.3-01",
+    ] {
         let doc = format!(
             r#"{{"name":"app","version":"1.0.0","license":"MIT","dependencies":{{"lib":"{bad_ver}"}}}}"#
         );

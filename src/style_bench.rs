@@ -1,7 +1,5 @@
 //! #8971 PV-4.2: Multi-style contract validation speed & diversity benchmark.
-
 use std::time::Instant;
-
 /// Five diverse natural-entity contract styles validated by `pv`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum EntityStyle {
@@ -90,6 +88,21 @@ fn validate_gha(doc: &str) -> Result<(), String> {
     }
     Ok(())
 }
+fn is_num(p: &str) -> bool {
+    !p.is_empty() && p.bytes().all(|b| b.is_ascii_digit()) && (p.len() == 1 || !p.starts_with('0'))
+}
+fn is_id(p: &str) -> bool {
+    !p.is_empty() && p.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-')
+}
+fn is_semver(s: &str) -> bool {
+    let (mp, bld) = s.split_once('+').map_or((s, None), |(a, b)| (a, Some(b)));
+    let (core, pre) = mp.split_once('-').map_or((mp, None), |(a, b)| (a, Some(b)));
+    let pre_ok = |x: &str| is_id(x) && (!x.bytes().all(|b| b.is_ascii_digit()) || is_num(x));
+    core.split('.').count() == 3
+        && core.split('.').all(is_num)
+        && pre.is_none_or(|p| p.split('.').all(pre_ok))
+        && bld.is_none_or(|b| b.split('.').all(is_id))
+}
 fn validate_dep_map(sec: &str, raw: &serde_json::Value) -> Result<(), String> {
     let deps = raw
         .as_object()
@@ -98,16 +111,7 @@ fn validate_dep_map(sec: &str, raw: &serde_json::Value) -> Result<(), String> {
         let s = v
             .as_str()
             .ok_or_else(|| format!("`{pkg}` must be a string"))?;
-        let (core, rest) = s.split_once(['-', '+']).unwrap_or((s, ""));
-        let ok = core.split('.').count() == 3
-            && core
-                .split('.')
-                .all(|p| !p.is_empty() && p.bytes().all(|b| b.is_ascii_digit()))
-            && (!s.contains(['-', '+']) || !rest.is_empty())
-            && rest
-                .bytes()
-                .all(|b| b.is_ascii_alphanumeric() || b"._+-".contains(&b));
-        if !ok {
+        if !is_semver(s) {
             return Err(format!("unpinned dependency `{pkg}`"));
         }
     }
@@ -169,14 +173,13 @@ pub fn run_style_benchmark(iterations: usize) -> Result<Vec<StyleBenchRow>, Stri
             valid_passed += usize::from(validate_style(style, valid).is_ok());
             samples.push(t0.elapsed().as_secs_f64() * 1_000_000.0);
         }
-        let elapsed_s = t_all.elapsed().as_secs_f64().max(1e-9);
         samples.sort_by(f64::total_cmp);
         rows.push(StyleBenchRow {
             style,
             iterations,
             valid_passed,
             invalid_refused: usize::from(validate_style(style, invalid).is_err()),
-            contracts_per_sec: (iterations as f64) / elapsed_s,
+            contracts_per_sec: (iterations as f64) / t_all.elapsed().as_secs_f64().max(1e-9),
             p50_us: samples[samples.len() / 2],
             p99_us: samples[(samples.len() * 99) / 100],
         });
