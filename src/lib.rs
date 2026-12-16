@@ -11,6 +11,7 @@ mod nt;
 mod ports;
 mod story;
 mod style;
+pub mod style_bench;
 mod text;
 
 use std::path::Path;
