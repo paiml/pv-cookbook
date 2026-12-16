@@ -128,9 +128,12 @@ pub fn validate_style(style: EntityStyle, doc: &str) -> Result<(), String> {
                 .filter(|l| !l.trim().is_empty())
                 .collect();
             let body = lines.strip_prefix(&["---"]).unwrap_or(&lines);
-            let bad = body
-                .iter()
-                .any(|l| l.trim() == "---" || (l.starts_with("kind:") && *l != "kind: Pod"));
+            let bad = body.iter().any(|l| {
+                let t = l.trim();
+                t.starts_with("---")
+                    || t.starts_with("...")
+                    || (l.starts_with("kind:") && *l != "kind: Pod")
+            });
             if bad || !body.contains(&"kind: Pod") || !body.contains(&"apiVersion: v1") {
                 return Err("kubernetes-pod-spec requires single-document `kind: Pod`".into());
             }

@@ -111,6 +111,18 @@ fn pv4_specific_refusals_name_root_cause() {
     let leading_sep = "---\napiVersion: v1\nkind: Pod\nrunAsNonRoot: true\n";
     assert!(validate_style(EntityStyle::KubernetesPodSpec, leading_sep).is_ok());
 
+    // Document-end `...` marker and inline `--- apiVersion: v1` marker must refuse.
+    let doc_end = "apiVersion: v1\nkind: Pod\nrunAsNonRoot: true\n...\napiVersion: v1\nkind: Pod\n";
+    assert!(matches!(
+        validate_style(EntityStyle::KubernetesPodSpec, doc_end),
+        Err(ref m) if m.contains("single-document")
+    ));
+    let inline_marker = "--- apiVersion: v1\nkind: Pod\nrunAsNonRoot: true\n";
+    assert!(matches!(
+        validate_style(EntityStyle::KubernetesPodSpec, inline_marker),
+        Err(ref m) if m.contains("single-document")
+    ));
+
     // TAB-separated `FROM\tdebian:latest` and `USER\troot` must refuse.
     assert!(matches!(
         validate_style(EntityStyle::Dockerfile, "FROM\tdebian:latest\nUSER\tapp\n"),
