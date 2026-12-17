@@ -21,6 +21,9 @@ png = "0.17"
 serde_json = { version = "1", features = ["arbitrary_precision"] }
 sha2 = "0.10"
 
+[dev-dependencies]
+provable-contracts-macros = "0.4.0"
+
 [lints.rust]
 unsafe_code = "forbid"
 
