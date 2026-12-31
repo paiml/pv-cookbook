@@ -1,4 +1,4 @@
-PV_VERSION := 0.78.0
+PV_VERSION := 0.83.2
 PV ?= pv
 RECIPE ?= 01-style-lock
 IN ?= recipes/$(RECIPE)/good.json
